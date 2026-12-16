@@ -35,7 +35,8 @@ devops-ai-review/
 │   ├── backend.txt                  # Quy chuẩn Backend
 │   └── general.txt                  # Fallback
 ├── scripts/
-│   └── review_pr.py                 # Logic review + comment PR
+│   ├── review_pr.py                 # Logic review + comment PR
+│   └── set_repo_secrets.sh          # Set secret cho nhiều repo private
 ├── examples/
 │   └── caller-pr-review.yml         # Mẫu gắn vào repo app
 ├── tests/
@@ -84,10 +85,13 @@ biết cách bảo vệ repo.
 |---|---|---|
 | `DEEPSEEK_API_KEY` | Có | API key DeepSeek |
 
-- Khai báo `DEEPSEEK_API_KEY` trong từng repo app, hoặc tạo org secret và chia sẻ cho
-  các repo app. Đây là secret duy nhất cần truyền vào reusable workflow.
-- Nếu repo app thuộc tài khoản cá nhân (không phải organization), GitHub không có
-  secret dùng chung cấp tài khoản; cần khai báo `DEEPSEEK_API_KEY` cho từng repo.
+- Với **GitHub Team/Enterprise**: có thể tạo organization secret và chia sẻ cho các
+  repo app private.
+- Với **GitHub Free**: organization secret **không dùng được cho repo private**
+  (chỉ dùng được cho repo public). Vì vậy phải tạo repository secret
+  `DEEPSEEK_API_KEY` cho từng repo app private. Xem script bên dưới.
+- Repo app thuộc tài khoản cá nhân (không phải organization) luôn cần repository
+  secret riêng cho từng repo.
 - **Không** đặt `DEEPSEEK_API_KEY` trong repo tool public.
 - Không cần secret phụ hay PAT: repo tool public nên `actions/checkout` đọc được
   bằng token mặc định của workflow.
@@ -96,6 +100,33 @@ biết cách bảo vệ repo.
   `VNDevWorld/devops-ai-review` vào danh sách được phép.
 
 Tham khảo: [Access to reusable workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#access-to-reusable-workflows).
+
+#### Set nhanh cho nhiều repo private
+
+Script [scripts/set_repo_secrets.sh](scripts/set_repo_secrets.sh) dùng GitHub CLI để
+set `DEEPSEEK_API_KEY` cho các repo private mà tài khoản hiện tại có quyền ADMIN
+(bỏ qua repo archived):
+
+```bash
+gh auth login
+
+# Cách 1: script hỏi key và nhập ẩn (không ghi vào shell history)
+./scripts/set_repo_secrets.sh VNDevWorld
+
+# Cách 2: truyền key qua biến môi trường, không hỏi xác nhận
+export DEEPSEEK_API_KEY="sk-..."
+./scripts/set_repo_secrets.sh VNDevWorld --yes
+```
+
+Script có thể dùng cho owner cá nhân (`./scripts/set_repo_secrets.sh thanhBkap`) nếu
+tài khoản có quyền admin trên các repo. Kiểm tra sau khi chạy:
+
+```bash
+gh secret list --repo VNDevWorld/<repo-name>
+```
+
+Tham khảo giới hạn của GitHub Free:
+[Creating secrets for an organization](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets#creating-secrets-for-an-organization).
 
 ### 3. Gắn workflow mẫu vào từng repo app
 
@@ -309,6 +340,7 @@ Bản nháp trong yêu cầu của bạn gần như đúng hướng; một vài 
 | Workflow báo không tìm thấy reusable workflow | Repo app chưa được phép dùng workflow public, hoặc owner/tên repo tool sai |
 | Tìm thấy commit head/base thất bại | Checkout/fetch base bị lỗi hoặc PR ref không còn tồn tại; kiểm tra log bước `Build pull request diff` |
 | DeepSeek trả `401` | `DEEPSEEK_API_KEY` sai/hết hạn |
+| Không thấy org secret trong repo private | GitHub Free không cho repo private dùng organization secret; dùng repository secret hoặc `scripts/set_repo_secrets.sh` |
 | Không có comment nào | Diff rỗng hoặc chỉ có lockfile/pbxproj/generated/binary; xem log `Không có chunk nào` |
 | Bot báo "Review chưa đầy đủ" | Một phần diff lỗi API/JSON; xem log job; job sẽ fail để bạn không bỏ sót |
 | Fork PR không được review | Secrets không có sẵn cho PR từ fork; xem mục bảo mật |
