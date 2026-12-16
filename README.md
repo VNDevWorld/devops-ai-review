@@ -28,8 +28,7 @@ review nằm trong repo tool.
 devops-ai-review/
 ├── .github/
 │   └── workflows/
-│       ├── reusable-pr-review.yml   # Workflow dùng chung
-│       └── ai-pr-review.yml         # Caller tự review cho chính repo tool
+│       └── reusable-pr-review.yml   # Workflow dùng chung
 ├── prompts/
 │   ├── base_prompt.txt              # Quy tắc chung
 │   ├── ios_swift.txt                # Quy chuẩn iOS/Swift
@@ -96,8 +95,8 @@ biết cách bảo vệ repo.
   `DEEPSEEK_API_KEY` cho từng repo app private. Xem script bên dưới.
 - Repo app thuộc tài khoản cá nhân (không phải organization) luôn cần repository
   secret riêng cho từng repo.
-- **Không** commit `DEEPSEEK_API_KEY` vào code. Repo tool có workflow tự review riêng;
-  nếu muốn dùng, khai báo repository secret `DEEPSEEK_API_KEY` cho chính repo tool.
+- **Không** commit `DEEPSEEK_API_KEY` vào code. Repo tool public không tự review nên
+  không cần secret; key chỉ nằm ở repo app/org.
 - Không cần secret phụ hay PAT: repo tool public nên `actions/checkout` đọc được
   bằng token mặc định của workflow.
 - Ở repo app, Actions permissions phải cho phép dùng actions/reusable workflows từ
