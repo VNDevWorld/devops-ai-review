@@ -1,45 +1,42 @@
-Bổ sung góc nhìn riêng cho iOS/Swift. Chỉ báo các vấn đề liên quan đến thay đổi
-trong diff:
+iOS/Swift-specific checks. Report only problems related to the changes in the diff:
 
-## Bộ nhớ và vòng đời
-- Retain cycle trong closure/delegate/Task, thiếu [weak self] hoặc unowned không an
-  toàn.
-- Observer, NotificationCenter, Combine, KVO, CADisplayLink hoặc Timer không được
-  huỷ, gây leak.
-- UIKit/SwiftUI lifecycle: cập nhật state ngoài MainActor, task bị chạy lại ngoài ý
-  muốn, view disappeared nhưng vẫn giữ tài nguyên.
+## Memory and lifecycle
+- Retain cycles in closures/delegates/Tasks, missing [weak self] or unsafe unowned.
+- Observers, NotificationCenter, Combine, KVO, CADisplayLink or Timers that are not
+  cancelled and leak.
+- UIKit/SwiftUI lifecycle: state updated outside MainActor, tasks re-run
+  unintentionally, resources still held after the view disappears.
 
 ## Concurrency
-- Cập nhật UI ngoài main thread.
-- Data race, gửi sang actor khác rồi dùng dữ liệu không Sendable.
-- Task.detached dùng sai, thiếu Task.isCancelled, không huỷ async task.
-- Deadlock hoặc blocking main thread bằng I/O, sleep, network đồng bộ.
+- UI updates off the main thread.
+- Data races, using non-Sendable data after sending it to another actor.
+- Misused Task.detached, missing Task.isCancelled, async tasks never cancelled.
+- Deadlocks or blocking the main thread with I/O, sleep or synchronous networking.
 
-## An toàn và crash
-- Force unwrap (!), as!, fatalError, Array index không kiểm tra, ép kiểu không an
-  toàn.
-- Decoding JSON/Codable có thể throw, thiếu xử lý lỗi hoặc dùng giá trị mặc định
-  nguy hiểm.
-- Integer overflow, chia cho 0, dữ liệu người dùng không kiểm tra.
-- Trạng thái UI không nhất quán khi lỗi, khi offline hoặc khi request bị huỷ.
+## Safety and crashes
+- Force unwrap (!), as!, fatalError, unchecked array indexes, unsafe casts.
+- JSON/Codable decoding that can throw, missing error handling or dangerous default
+  values.
+- Integer overflow, division by zero, unvalidated user input.
+- Inconsistent UI state on error, offline or when a request is cancelled.
 
-## Bảo mật và privacy
-- Bí mật hard-code, log token/PII, lưu dữ liệu nhạy cảm trong UserDefaults thay vì
-  Keychain.
-- ATS exception, tắt xác thực TLS, certificate pinning sai, deep link/universal
-  link không kiểm tra nguồn.
-- Thiếu mô tả quyền sử dụng trong Info.plist, khai báo PrivacyInfo.xcprivacy
-  không đúng hoặc tracking khi chưa có consent.
-- Lưu trữ file tạm, clipboard, screenshot hoặc background state làm lộ dữ liệu.
+## Security and privacy
+- Hard-coded secrets, logged tokens/PII, sensitive data stored in UserDefaults instead
+  of Keychain.
+- ATS exceptions, disabled TLS validation, incorrect certificate pinning, deep
+  links/universal links whose source is not validated.
+- Missing usage descriptions in Info.plist, incorrect PrivacyInfo.xcprivacy
+  declarations or tracking without consent.
+- Data exposed through temporary files, clipboard, screenshots or background state.
 
-## App Store và sản phẩm
-- Paywall/subscription thiếu restore, thiếu điều khoản/privacy, giá hoặc nội dung
-  hiển thị không khớp.
-- Xoá tài khoản, đăng nhập Apple, huỷ token hoặc purge dữ liệu chưa đầy đủ.
-- Thay đổi ảnh hưởng giới hạn region, tuổi hoặc nội dung bị Apple từ chối.
+## App Store and product
+- Paywall/subscription missing restore or terms/privacy links, or displayed
+  price/content that does not match.
+- Incomplete account deletion, Sign in with Apple, token revocation or data purge.
+- Changes affecting region limits, age limits or content that Apple would reject.
 
-## Hiệu năng và tương thích
-- Main-thread I/O, decode ảnh quá lớn, retain ảnh/bitmap lâu.
-- Vòng lặp nặng, tìm kiếm O(n²), layout nhiều lần trong list lớn.
-- API mới hơn deployment target mà không #available.
-- Thay đổi Codable/API phá vỡ phiên bản app cũ hoặc dữ liệu đã lưu.
+## Performance and compatibility
+- Main-thread I/O, decoding oversized images, retaining images/bitmaps too long.
+- Heavy loops, O(n^2) searches, repeated layout in large lists.
+- APIs newer than the deployment target without #available.
+- Codable/API changes that break older app versions or stored data.

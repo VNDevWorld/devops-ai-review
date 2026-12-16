@@ -66,13 +66,13 @@ Tài liệu này dành cho tester kiểm tra luồng tự động review Pull Re
 - Job **AI PR Review / review** chạy **màu xanh** khi review hoàn tất.
   Việc AI tìm thấy lỗi **không làm job đỏ**.
 - PR có **một comment tổng hợp** của bot, gồm các phần:
-  - `Phạm vi`: số file/chunk đã review.
-  - `Tóm tắt`: nhận xét chung.
-  - `Phát hiện`: danh sách finding kèm `path:line` và mức độ
+  - `Scope`: số file/chunk đã review.
+  - `Summary`: nhận xét chung.
+  - `Findings`: danh sách finding kèm `path:line` và mức độ
     `critical` / `high` / `medium` / `low`.
-  - `Phạm vi & giới hạn`: các file/chunk bị bỏ qua nếu PR quá lớn.
-- PR sạch vẫn có comment, với `Phát hiện (0)` và câu
-  "Không phát hiện vấn đề đáng kể nào...".
+  - `Scope & limits`: các file/chunk bị bỏ qua nếu PR quá lớn.
+- PR sạch vẫn có comment, với `Findings (0)` và câu
+  "No significant issues found...".
 - Push thêm commit vào cùng PR: comment cũ được **cập nhật**, không có comment thứ hai.
 - Chạy lại job trên cùng commit (Actions → Re-run jobs): vẫn chỉ có **một** comment
   tổng hợp (nội dung có thể được cập nhật nếu DeepSeek trả lời khác), không bị nhân đôi.
@@ -80,7 +80,7 @@ Tài liệu này dành cho tester kiểm tra luồng tự động review Pull Re
   **Files changed**. Lần chạy lại trên cùng commit không tạo lại inline comment.
 - PR chỉ đổi lockfile/project file/generated/binary: job vẫn xanh nhưng **không có
   comment**, vì không còn nội dung code để review.
-- Nếu job **đỏ** kèm thông báo "Review chưa đầy đủ": một phần diff chưa gọi được
+- Nếu job **đỏ** kèm thông báo "Incomplete review": một phần diff chưa gọi được
   DeepSeek hoặc phản hồi AI sai định dạng. Đây là lỗi cần báo cho admin, không phải
   lỗi của PR.
 - Bot không approve, không request changes và không tự merge PR.
@@ -90,11 +90,11 @@ Tài liệu này dành cho tester kiểm tra luồng tự động review Pull Re
 | Trường hợp | Cách làm | Kỳ vọng |
 |---|---|---|
 | PR có lỗi rõ ràng | Thêm force unwrap (iOS) hoặc query ghép chuỗi (backend) vào branch test | Có ít nhất một finding, vị trí gần đúng, mức độ hợp lý |
-| PR sạch | Chỉ thêm comment/log vô hại | Có comment tổng hợp, `Phát hiện (0)` |
+| PR sạch | Chỉ thêm comment/log vô hại | Có comment tổng hợp, `Findings (0)` |
 | Push thêm commit | Sửa thêm một dòng rồi push vào cùng PR | Comment cũ được cập nhật, không tạo comment trùng |
 | Chạy lại job | Actions → Re-run jobs trên cùng commit | Không nhân đôi comment; inline comment (nếu bật) cũng không nhân đôi |
 | Chỉ đổi file bị lọc | Sửa `Podfile.lock` hoặc file generated trên branch test | Job xanh, không có comment |
-| PR nhiều file | Thêm nhiều thay đổi nhỏ vượt giới hạn cấu hình | Có ghi chú file/chunk bị bỏ qua trong "Phạm vi & giới hạn" |
+| PR nhiều file | Thêm nhiều thay đổi nhỏ vượt giới hạn cấu hình | Có ghi chú file/chunk bị bỏ qua trong "Scope & limits" |
 | Bật inline comments | Nhờ admin bật, mở lại PR/push commit | Có comment tại dòng code; comment tổng hợp vẫn đủ finding |
 | Prompt iOS | Dùng repo được cấu hình `tech_stack: ios` | Finding nên thiên về force unwrap, retain cycle, concurrency... |
 | Prompt backend | Dùng repo được cấu hình `tech_stack: backend` | Finding nên thiên về SQL injection, authz, transaction... |

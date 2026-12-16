@@ -1,42 +1,42 @@
 name: Reusable DeepSeek PR Review
 
-# Workflow này giả định repo chứa nó là PUBLIC. Nó không nhận secret riêng của
-# repo tool; mọi quyền ghi comment và API key đến từ repo app gọi workflow.
+# This workflow assumes its repository is PUBLIC. It takes no tool-repo secret;
+# comment permissions and the API key come from the calling app repository.
 on:
   workflow_call:
     inputs:
       tech_stack:
-        description: Prompt chuyên biệt cần dùng (general, ios, backend, flutter)
+        description: Stack-specific prompt to use (general, ios, backend, flutter)
         required: false
         type: string
         default: general
       tool_repo:
-        description: Repo public chứa tool review. Để trống nếu cùng owner và tên devops-ai-review
+        description: Public repo containing the review tool. Leave empty if it is devops-ai-review under the same owner
         required: false
         type: string
         default: ''
       tool_ref:
-        description: Branch/tag của tool repo cần checkout (nên khớp với ref gọi workflow)
+        description: Tool repo branch/tag to check out (should match the ref used to call this workflow)
         required: false
         type: string
         default: main
       model:
-        description: Model DeepSeek dùng để review
+        description: DeepSeek model used for the review
         required: false
         type: string
         default: deepseek-chat
       language:
-        description: Ngôn ngữ của nhận xét (vi hoặc en)
+        description: Language of the review comments (en or vi)
         required: false
         type: string
-        default: vi
+        default: en
       inline_comments:
-        description: Gửi thêm inline review comments (mặc định chỉ đăng một comment tổng hợp)
+        description: Also post inline review comments (by default only one summary comment is posted)
         required: false
         type: boolean
         default: false
       max_chunks:
-        description: Giới hạn số lần gọi DeepSeek cho một PR
+        description: Maximum number of DeepSeek calls per PR
         required: false
         type: number
         default: 6
@@ -51,7 +51,7 @@ permissions:
 
 jobs:
   review:
-    # Reusable workflow này chỉ có ý nghĩa với pull request.
+    # This reusable workflow only makes sense for pull requests.
     if: ${{ github.event_name == 'pull_request' || github.event_name == 'pull_request_target' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -63,7 +63,7 @@ jobs:
       - name: Checkout project repository
         uses: actions/checkout@v4
         with:
-          # Checkout head của PR thay vì merge ref để tránh lỗi khi PR đang conflict.
+          # Check out the PR head instead of the merge ref to avoid failures on conflicts.
           ref: refs/pull/${{ github.event.pull_request.number }}/head
           fetch-depth: 0
           path: project-repo
@@ -94,14 +94,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
-            echo "::error::Không lấy được base/head SHA từ pull_request event."
+            echo "::error::Could not get the base/head SHA from the pull_request event."
             exit 1
           fi
 
-          # Với fetch-depth: 0 base thường đã có, nhưng vẫn fetch rõ ràng để chắc chắn.
+          # With fetch-depth: 0 the base is usually present; fetch it explicitly if not.
           if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-            # Fetch theo branch trước (ổn định hơn khi server không cho fetch SHA),
-            # sau đó fallback fetch thẳng SHA.
+            # Fetch by branch first (more reliable when the server disallows SHA fetches),
+            # then fall back to fetching the SHA directly.
             if [ -n "${BASE_REF:-}" ]; then
               git fetch --no-tags --prune origin "refs/heads/$BASE_REF" || true
             fi
@@ -110,12 +110,12 @@ jobs:
             git fetch --no-tags --prune origin "$BASE_SHA"
           fi
           if ! git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null; then
-            echo "::error::Không tìm thấy commit head $HEAD_SHA sau khi checkout."
+            echo "::error::Head commit $HEAD_SHA not found after checkout."
             exit 1
           fi
 
-          # --no-ext-diff/--no-textconv: không chạy diff driver từ config của repo.
-          # --no-prefix: path trong diff là path tương đối của repo, dễ parse.
+          # --no-ext-diff/--no-textconv: do not run diff drivers from the repo config.
+          # --no-prefix: diff paths are repo-relative and easy to parse.
           git --no-pager -c core.quotepath=false diff \
             --no-ext-diff --no-textconv --no-color --no-prefix --unified=3 \
             "$BASE_SHA...$HEAD_SHA" -- . \

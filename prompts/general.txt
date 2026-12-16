@@ -1,11 +1,12 @@
-Bổ sung góc nhìn chung cho dự án chưa có prompt chuyên biệt.
+General checks for projects without a dedicated prompt.
 
-Tập trung vào các lỗi có khả năng xảy ra với mọi ngôn ngữ/stack:
+Focus on bugs that can occur in any language/stack:
 
-- Xử lý null/option, biên mảng, ép kiểu và lỗi khi parse dữ liệu.
-- Xử lý lỗi, retry, timeout, huỷ tác vụ và trạng thái lỗi không nhất quán.
-- Concurrency, race condition, lock, tài nguyên không được giải phóng.
-- Bảo mật: injection, xác thực/ủy quyền, bí mật bị lộ, dữ liệu nhạy cảm trong log.
-- Tương thích ngược với dữ liệu, API, người dùng hoặc phiên bản triển khai cũ.
-- Hiệu năng rõ ràng, ví dụ vòng lặp O(n²), I/O lặp lại, tải dữ liệu quá lớn.
-- Thiếu test cho nhánh lỗi hoặc thay đổi có rủi ro cao.
+- Null/optional handling, array bounds, type casts and data parsing errors.
+- Error handling, retries, timeouts, cancellation and inconsistent error states.
+- Concurrency, race conditions, locks, unreleased resources.
+- Security: injection, authentication/authorization, leaked secrets, sensitive data
+  in logs.
+- Backward compatibility with existing data, APIs, users or older deployed versions.
+- Clear performance problems, e.g. O(n^2) loops, repeated I/O, loading too much data.
+- Missing tests for error branches or high-risk changes.

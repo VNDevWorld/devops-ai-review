@@ -15,16 +15,16 @@ concurrency:
 
 jobs:
   review:
-    # Repo devops-ai-review phải là PUBLIC.
-    uses: VNDevWorld/devops-ai-review/.github/workflows/reusable-pr-review.yml@v2
+    # The devops-ai-review repo must be PUBLIC.
+    uses: VNDevWorld/devops-ai-review/.github/workflows/reusable-pr-review.yml@v3
     with:
       tech_stack: ios
-      # Nên khớp với tag/branch ở dòng uses (v2, main, hoặc commit SHA).
-      tool_ref: v2
-      # Bắt buộc nếu repo app không thuộc owner VNDevWorld (ví dụ app ở thanhBkap).
+      # Must match the ref in the uses line (v3, main, or a commit SHA).
+      tool_ref: v3
+      # Required when the app repo is not owned by VNDevWorld.
       tool_repo: VNDevWorld/devops-ai-review
+      language: en
       # model: deepseek-chat
-      # language: vi
       # inline_comments: true
       # max_chunks: 6
     secrets:

@@ -90,7 +90,7 @@ class ResponseParsingTests(unittest.TestCase):
     def test_parses_fenced_json_and_normalizes_finding(self):
         raw = """```json
 {
-  "summary": "Có một rủi ro.",
+  "summary": "There is one risk.",
   "findings": [
     {
       "path": "./Sources/Login.swift",
@@ -98,14 +98,14 @@ class ResponseParsingTests(unittest.TestCase):
       "side": "right",
       "severity": "major",
       "title": "Force unwrap",
-      "body": "Token có thể nil."
+      "body": "Token may be nil."
     }
   ]
 }
 ```"""
         parsed = review_pr.parse_review_response(raw)
         self.assertIsNone(parsed.parse_error)
-        self.assertEqual(parsed.summary, "Có một rủi ro.")
+        self.assertEqual(parsed.summary, "There is one risk.")
         self.assertEqual(len(parsed.findings), 1)
         finding = parsed.findings[0]
         self.assertEqual(finding.path, "Sources/Login.swift")
@@ -208,7 +208,7 @@ class RenderingTests(unittest.TestCase):
             tech_stack="ios",
             deepseek_model="deepseek-chat",
             head_sha="abcdef1234567890",
-            review_language="vi",
+            review_language="en",
             github_server_url="https://github.com",
             repository="org/app",
             max_comment_chars=60000,
@@ -222,12 +222,12 @@ class RenderingTests(unittest.TestCase):
             "RIGHT",
             "high",
             "Force unwrap",
-            "Token có thể nil.",
+            "Token may be nil.",
         )
         body = review_pr.build_summary_body(
             cfg=self.cfg,
             findings=[finding],
-            summaries=["Có một rủi ro."],
+            summaries=["There is one risk."],
             scope_notes=[],
             chunk_errors=[],
             chunk_count=1,
@@ -265,13 +265,21 @@ class PromptTests(unittest.TestCase):
         )
         prompt = review_pr.build_system_prompt(cfg)
         self.assertIn("Retain cycle", prompt)
-        self.assertIn("tiếng Việt", prompt)
+        self.assertIn("in Vietnamese", prompt)
+
+    def test_prompts_are_ascii_english(self):
+        # Non-ASCII text costs far more tokens; keep everything sent to the model in English.
+        for path in (ROOT / "prompts").glob("*.txt"):
+            self.assertTrue(path.read_text(encoding="utf-8").isascii(), path.name)
+        cfg = SimpleNamespace(repository="org/app", pr_number=7)
+        chunk = review_pr.Chunk(text="diff", files=["a.swift"])
+        self.assertTrue(review_pr.build_user_prompt(cfg, chunk, 1, 1).isascii())
 
     def test_flutter_prompt_is_selected(self):
         cfg = SimpleNamespace(
             prompts_dir=ROOT / "prompts",
             tech_stack="flutter",
-            review_language="vi",
+            review_language="en",
         )
         prompt = review_pr.build_system_prompt(cfg)
         self.assertIn("Flutter/Dart", prompt)
@@ -284,8 +292,8 @@ class PromptTests(unittest.TestCase):
             review_language="en",
         )
         prompt = review_pr.build_system_prompt(cfg)
-        self.assertIn("Bổ sung góc nhìn chung", prompt)
-        self.assertIn("Write the summary", prompt)
+        self.assertIn("General checks", prompt)
+        self.assertIn("Write the summary, title and body in English.", prompt)
 
 
 class DeepSeekCallTests(unittest.TestCase):
@@ -357,7 +365,7 @@ class MainDryRunTests(unittest.TestCase):
             }
             ai_response = json.dumps(
                 {
-                    "summary": "Có một rủi ro.",
+                    "summary": "There is one risk.",
                     "findings": [
                         {
                             "path": "Sources/Login.swift",
@@ -365,7 +373,7 @@ class MainDryRunTests(unittest.TestCase):
                             "side": "RIGHT",
                             "severity": "high",
                             "title": "Force unwrap",
-                            "body": "Token có thể nil.",
+                            "body": "Token may be nil.",
                         }
                     ],
                 }

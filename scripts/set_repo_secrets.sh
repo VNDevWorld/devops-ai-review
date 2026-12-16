@@ -16,12 +16,12 @@ ASSUME_YES="${2:-}"
 SECRET_NAME="DEEPSEEK_API_KEY"
 
 if ! command -v gh >/dev/null 2>&1; then
-  echo "Chưa có GitHub CLI (gh). Cài bằng: brew install gh" >&2
+  echo "GitHub CLI (gh) is not installed. Install it with: brew install gh" >&2
   exit 1
 fi
 
 if ! gh auth status >/dev/null 2>&1; then
-  echo "Chưa đăng nhập GitHub. Chạy: gh auth login" >&2
+  echo "Not logged in to GitHub. Run: gh auth login" >&2
   exit 1
 fi
 
@@ -37,18 +37,18 @@ repos="$(
 )"
 
 if [[ -z "$repos" ]]; then
-  echo "Không tìm thấy repo private nào bạn có quyền ADMIN trong $ORG." >&2
+  echo "No private repo with ADMIN permission found in $ORG." >&2
   exit 1
 fi
 
 repo_count="$(printf '%s\n' "$repos" | wc -l | tr -d ' ')"
-echo "Sẽ set secret $SECRET_NAME cho $repo_count repo private trong $ORG:"
+echo "Will set secret $SECRET_NAME for $repo_count private repo(s) in $ORG:"
 printf '%s\n' "$repos" | sed 's/^/  - /'
 
 if [[ "$ASSUME_YES" != "--yes" ]]; then
-  read -rp "Tiếp tục? [y/N] " answer
+  read -rp "Continue? [y/N] " answer
   if [[ "$answer" != "y" && "$answer" != "Y" ]]; then
-    echo "Đã huỷ."
+    echo "Cancelled."
     exit 0
   fi
 fi
@@ -62,12 +62,12 @@ while IFS= read -r repo; do
     success=$((success + 1))
   else
     failed=$((failed + 1))
-    echo "  LỖI: không set được cho $ORG/$repo" >&2
+    echo "  ERROR: could not set it for $ORG/$repo" >&2
   fi
 done <<< "$repos"
 
 unset DEEPSEEK_API_KEY
-echo "Hoàn tất: $success thành công, $failed lỗi."
+echo "Done: $success succeeded, $failed failed."
 if [[ "$failed" -gt 0 ]]; then
   exit 1
 fi
