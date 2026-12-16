@@ -1,0 +1,31 @@
+name: AI PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: ai-pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Repo devops-ai-review phải là PUBLIC.
+    uses: VNDevWorld/devops-ai-review/.github/workflows/reusable-pr-review.yml@v1
+    with:
+      tech_stack: ios
+      # Nên khớp với tag/branch ở dòng uses (v1, main, hoặc commit SHA).
+      tool_ref: v1
+      # Bắt buộc nếu repo app không thuộc owner VNDevWorld (ví dụ app ở thanhBkap).
+      tool_repo: VNDevWorld/devops-ai-review
+      # model: deepseek-chat
+      # language: vi
+      # inline_comments: true
+      # max_chunks: 6
+    secrets:
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}

@@ -1,0 +1,33 @@
+Bổ sung góc nhìn riêng cho Backend/API. Chỉ báo các vấn đề liên quan đến thay đổi
+trong diff:
+
+## Bảo mật
+- Injection: SQL/NoSQL/command/template/log injection; truy vấn ghép chuỗi.
+- Thiếu xác thực hoặc uỷ quyền, IDOR, tin dữ liệu client gửi lên để quyết định
+  quyền/giá/owner.
+- SSRF, path traversal, insecure deserialization, upload file không kiểm tra loại,
+  kích thước, nội dung.
+- Bí mật hard-code, token/password/PII trong log, error trả về client quá chi tiết.
+- So sánh secret/password/time không an toàn, hash yếu, thiếu rate limit.
+
+## Toàn vẹn dữ liệu và transaction
+- Thiếu transaction hoặc transaction quá dài; race condition giữa read và write.
+- Không idempotent cho retry (payment, webhook, job), trừ tiền/cập nhật hai lần.
+- Migration mất dữ liệu, không tương thích ngược, thiếu rollback.
+- Delete/update không giới hạn phạm vi, soft delete không nhất quán.
+
+## API và tương thích
+- Thay đổi contract phá vỡ client cũ: bỏ field, đổi kiểu, đổi status code/error
+  format.
+- Thiếu validation input, không giới hạn pagination, không xử lý null/empty/duplicate.
+- Không có timeout, retry, circuit breaker, backpressure hoặc fallback hợp lý.
+
+## Hiệu năng
+- N+1 query, thiếu index quan trọng, query quét bảng lớn.
+- JSON/response quá lớn, tải toàn bộ dữ liệu vào bộ nhớ, cache không có key/TTL.
+- Gọi network đồng bộ trong request handler hoặc dưới lock.
+
+## Vận hành và test
+- Job nền không dedupe, không xử lý fail/retry, không metric.
+- Log thiếu correlation id hoặc làm lộ dữ liệu.
+- Thiếu test cho nhánh lỗi, phân quyền, idempotency và biên dữ liệu quan trọng.

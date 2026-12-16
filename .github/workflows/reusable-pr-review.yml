@@ -1,0 +1,163 @@
+name: Reusable DeepSeek PR Review
+
+# Workflow này giả định repo chứa nó là PUBLIC. Nó không nhận secret riêng của
+# repo tool; mọi quyền ghi comment và API key đến từ repo app gọi workflow.
+on:
+  workflow_call:
+    inputs:
+      tech_stack:
+        description: Prompt chuyên biệt cần dùng (general, ios, backend)
+        required: false
+        type: string
+        default: general
+      tool_repo:
+        description: Repo public chứa tool review. Để trống nếu cùng owner và tên devops-ai-review
+        required: false
+        type: string
+        default: ''
+      tool_ref:
+        description: Branch/tag của tool repo cần checkout (nên khớp với ref gọi workflow)
+        required: false
+        type: string
+        default: main
+      model:
+        description: Model DeepSeek dùng để review
+        required: false
+        type: string
+        default: deepseek-chat
+      language:
+        description: Ngôn ngữ của nhận xét (vi hoặc en)
+        required: false
+        type: string
+        default: vi
+      inline_comments:
+        description: Gửi thêm inline review comments (mặc định chỉ đăng một comment tổng hợp)
+        required: false
+        type: boolean
+        default: false
+      max_chunks:
+        description: Giới hạn số lần gọi DeepSeek cho một PR
+        required: false
+        type: number
+        default: 6
+    secrets:
+      DEEPSEEK_API_KEY:
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  review:
+    # Reusable workflow này chỉ có ý nghĩa với pull request.
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'pull_request_target' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Checkout project repository
+        uses: actions/checkout@v4
+        with:
+          # Checkout head của PR thay vì merge ref để tránh lỗi khi PR đang conflict.
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          fetch-depth: 0
+          path: project-repo
+
+      - name: Checkout AI review tool
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.tool_repo != '' && inputs.tool_repo || format('{0}/devops-ai-review', github.repository_owner) }}
+          ref: ${{ inputs.tool_ref }}
+          path: ai-tool
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install review dependencies
+        run: python -m pip install --disable-pip-version-check -r ai-tool/requirements.txt
+
+      - name: Build pull request diff
+        working-directory: project-repo
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DIFF_FILE: ${{ runner.temp }}/pr-ai-review.diff
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
+            echo "::error::Không lấy được base/head SHA từ pull_request event."
+            exit 1
+          fi
+
+          # Với fetch-depth: 0 base thường đã có, nhưng vẫn fetch rõ ràng để chắc chắn.
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            # Fetch theo branch trước (ổn định hơn khi server không cho fetch SHA),
+            # sau đó fallback fetch thẳng SHA.
+            if [ -n "${BASE_REF:-}" ]; then
+              git fetch --no-tags --prune origin "refs/heads/$BASE_REF" || true
+            fi
+          fi
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags --prune origin "$BASE_SHA"
+          fi
+          if ! git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null; then
+            echo "::error::Không tìm thấy commit head $HEAD_SHA sau khi checkout."
+            exit 1
+          fi
+
+          # --no-ext-diff/--no-textconv: không chạy diff driver từ config của repo.
+          # --no-prefix: path trong diff là path tương đối của repo, dễ parse.
+          git --no-pager -c core.quotepath=false diff \
+            --no-ext-diff --no-textconv --no-color --no-prefix --unified=3 \
+            "$BASE_SHA...$HEAD_SHA" -- . \
+            ':(exclude)*.lock' \
+            ':(exclude)package-lock.json' \
+            ':(exclude)pnpm-lock.yaml' \
+            ':(exclude)*.pbxproj' \
+            ':(exclude)*.xcworkspacedata' \
+            ':(exclude)*.xccheckout' \
+            ':(exclude)Pods/**' \
+            ':(exclude)Carthage/**' \
+            ':(exclude)DerivedData/**' \
+            ':(exclude)node_modules/**' \
+            ':(exclude)vendor/**' \
+            ':(exclude)build/**' \
+            ':(exclude)dist/**' \
+            ':(exclude).next/**' \
+            ':(exclude)coverage/**' \
+            ':(exclude)*.min.js' \
+            ':(exclude)*.min.css' \
+            ':(exclude)*.map' \
+            ':(exclude)*.g.dart' \
+            ':(exclude)*.freezed.dart' \
+            ':(exclude)*.generated.swift' \
+            > "$DIFF_FILE"
+
+          echo "Diff size: $(wc -c < "$DIFF_FILE") bytes"
+
+      - name: Run AI review
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TECH_STACK: ${{ inputs.tech_stack }}
+          DIFF_FILE: ${{ runner.temp }}/pr-ai-review.diff
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEEPSEEK_MODEL: ${{ inputs.model }}
+          REVIEW_LANGUAGE: ${{ inputs.language }}
+          INLINE_COMMENTS: ${{ inputs.inline_comments }}
+          MAX_CHUNKS: ${{ inputs.max_chunks }}
+        run: python ai-tool/scripts/review_pr.py
