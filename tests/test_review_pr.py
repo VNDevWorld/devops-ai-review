@@ -267,6 +267,16 @@ class PromptTests(unittest.TestCase):
         self.assertIn("Retain cycle", prompt)
         self.assertIn("tiếng Việt", prompt)
 
+    def test_flutter_prompt_is_selected(self):
+        cfg = SimpleNamespace(
+            prompts_dir=ROOT / "prompts",
+            tech_stack="flutter",
+            review_language="vi",
+        )
+        prompt = review_pr.build_system_prompt(cfg)
+        self.assertIn("Flutter/Dart", prompt)
+        self.assertEqual(review_pr.STACK_PROMPT_FILES["flutter"], "flutter.txt")
+
     def test_unknown_stack_falls_back_to_general(self):
         cfg = SimpleNamespace(
             prompts_dir=ROOT / "prompts",

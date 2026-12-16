@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       tech_stack:
-        description: Prompt chuyên biệt cần dùng (general, ios, backend)
+        description: Prompt chuyên biệt cần dùng (general, ios, backend, flutter)
         required: false
         type: string
         default: general

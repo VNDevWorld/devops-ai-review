@@ -16,7 +16,7 @@ Tài liệu này dành cho tester kiểm tra luồng tự động review Pull Re
 - Nên test trên **branch riêng** hoặc repo test riêng, không sửa trực tiếp `main`.
 - **Không test bằng PR từ fork**: workflow cần secret và token ghi của repo gốc nên
   PR từ fork sẽ không review được.
-- `tech_stack` (`ios`, `backend`, `general`) do workflow của repo test quy định,
+- `tech_stack` (`ios`, `backend`, `flutter`, `general`) do workflow của repo test quy định,
   tester không đổi được theo từng PR. Muốn test iOS và backend, cần hai repo test
   (hoặc nhờ admin đổi workflow).
 - `inline_comments` mặc định tắt. Nếu cần test inline comment, nhờ admin bật
@@ -98,6 +98,7 @@ Tài liệu này dành cho tester kiểm tra luồng tự động review Pull Re
 | Bật inline comments | Nhờ admin bật, mở lại PR/push commit | Có comment tại dòng code; comment tổng hợp vẫn đủ finding |
 | Prompt iOS | Dùng repo được cấu hình `tech_stack: ios` | Finding nên thiên về force unwrap, retain cycle, concurrency... |
 | Prompt backend | Dùng repo được cấu hình `tech_stack: backend` | Finding nên thiên về SQL injection, authz, transaction... |
+| Prompt Flutter | Dùng repo được cấu hình `tech_stack: flutter` | Finding nên thiên về dispose, BuildContext sau await, null safety... |
 | PR từ fork (không bắt buộc) | Mở PR từ fork của repo public | Không có comment do thiếu secret; đây là hành vi đã biết |
 
 ## 5. Mẫu code cố tình thêm lỗi

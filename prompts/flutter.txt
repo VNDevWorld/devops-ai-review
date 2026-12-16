@@ -1,0 +1,54 @@
+Bổ sung góc nhìn riêng cho Flutter/Dart. Chỉ báo các vấn đề liên quan đến thay đổi
+trong diff:
+
+## Vòng đời widget và state
+- Controller, StreamSubscription, Timer, AnimationController, FocusNode,
+  TextEditingController, ScrollController không được dispose hoặc remove listener.
+- setState sau khi widget đã dispose; dùng BuildContext sau await mà không kiểm tra
+  mounted (use_build_context_synchronously).
+- Provider/Riverpod/Bloc/GetX giữ state hoặc tài nguyên quá lâu, thiếu autoDispose,
+  close hoặc huỷ subscription.
+- State dùng chung bị mutate trực tiếp, rebuild ngoài ý muốn, mất state khi
+  navigate/pop hoặc khi app resume.
+
+## Async và concurrency
+- Future không await, future lỗi không được xử lý, race condition giữa các lần gọi
+  mạng hoặc thao tác người dùng.
+- Công việc nặng (parse JSON/ảnh, xử lý dữ liệu lớn) chạy trên UI isolate.
+- Tác vụ async tiếp tục chạy sau khi widget dispose; không huỷ stream/task.
+- Gọi MethodChannel/EventChannel sai kiểu, không xử lý PlatformException.
+
+## Dart và an toàn dữ liệu
+- Force unwrap (!), `late` chưa khởi tạo, ép kiểu dynamic/as!, truy cập index
+  không kiểm tra.
+- Parse JSON/model không xử lý field thiếu hoặc sai kiểu; dùng giá trị fallback
+  che giấu lỗi dữ liệu quan trọng.
+- Không kiểm tra biên số, null, empty, dữ liệu người dùng, vòng lặp không kết thúc.
+
+## Hiệu năng
+- Công việc nặng trong build(), setState ở widget gốc làm rebuild cây lớn.
+- ListView/GridView dùng item thường thay vì builder; shrinkWrap, nested scroll
+  không cần thiết; thiếu key/const.
+- Giữ ảnh/bitmap lớn, decode ảnh quá khổ, thiếu cache; animation/repaint không cần.
+
+## Tích hợp nền tảng
+- Thiếu permission/mô tả quyền trong Info.plist hoặc AndroidManifest; plugin không
+  tương thích phiên bản iOS/Android hoặc Flutter.
+- Hành vi khác nhau giữa iOS/Android/web không được kiểm tra
+  (Platform.isIOS, defaultTargetPlatform).
+- Deep link/universal link, WebView, notification, background task, lifecycle
+  không xử lý đúng.
+
+## Bảo mật và privacy
+- Bí mật hard-code trong Dart; lưu token/PII trong SharedPreferences thay vì
+  flutter_secure_storage.
+- HTTP cleartext, tắt xác thực TLS, certificate pinning sai, WebView JS bridge
+  cho phép chạy mã không tin cậy.
+- Xử lý URL/redirect/deep link không kiểm tra nguồn; log hoặc crash report làm lộ
+  dữ liệu người dùng.
+- Firebase config/rules, analytics/tracking chưa có consent.
+
+## UI/UX và test
+- Lỗi overflow, bàn phím, màn hình nhỏ, landscape/tablet; thiếu localization,
+  a11y, safe area.
+- Thiếu test cho state transition, offline/error/retry, huỷ tác vụ và luồng auth.

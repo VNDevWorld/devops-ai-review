@@ -62,6 +62,9 @@ STACK_PROMPT_FILES = {
     "backend": "backend.txt",
     "server": "backend.txt",
     "api": "backend.txt",
+    "flutter": "flutter.txt",
+    "dart": "flutter.txt",
+    "flutter_dart": "flutter.txt",
 }
 
 # Keep this list in sync with the pathspec exclusions in the reusable workflow.

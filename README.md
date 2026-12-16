@@ -28,11 +28,13 @@ review nằm trong repo tool.
 devops-ai-review/
 ├── .github/
 │   └── workflows/
-│       └── reusable-pr-review.yml   # Workflow dùng chung
+│       ├── reusable-pr-review.yml   # Workflow dùng chung
+│       └── ai-pr-review.yml         # Caller tự review cho chính repo tool
 ├── prompts/
 │   ├── base_prompt.txt              # Quy tắc chung
 │   ├── ios_swift.txt                # Quy chuẩn iOS/Swift
 │   ├── backend.txt                  # Quy chuẩn Backend
+│   ├── flutter.txt                  # Quy chuẩn Flutter/Dart
 │   └── general.txt                  # Fallback
 ├── scripts/
 │   ├── review_pr.py                 # Logic review + comment PR
@@ -67,9 +69,11 @@ git commit -m "Add reusable DeepSeek PR review workflow"
 git branch -M main
 git remote add origin git@github.com:VNDevWorld/devops-ai-review.git
 git push -u origin main
-git tag v1
-git push origin v1
+git tag v2
+git push origin v2
 ```
+
+Tag `v2` bổ sung prompt `flutter`; các caller đang dùng `v1` vẫn chạy bình thường.
 
 Repo tool chỉ chứa script và prompt, không chứa API key hay code app. Rủi ro chính khi
 để public là chuỗi cung ứng: nếu repo tool bị sửa độc hại, code sẽ chạy với token và
@@ -92,7 +96,8 @@ biết cách bảo vệ repo.
   `DEEPSEEK_API_KEY` cho từng repo app private. Xem script bên dưới.
 - Repo app thuộc tài khoản cá nhân (không phải organization) luôn cần repository
   secret riêng cho từng repo.
-- **Không** đặt `DEEPSEEK_API_KEY` trong repo tool public.
+- **Không** commit `DEEPSEEK_API_KEY` vào code. Repo tool có workflow tự review riêng;
+  nếu muốn dùng, khai báo repository secret `DEEPSEEK_API_KEY` cho chính repo tool.
 - Không cần secret phụ hay PAT: repo tool public nên `actions/checkout` đọc được
   bằng token mặc định của workflow.
 - Ở repo app, Actions permissions phải cho phép dùng actions/reusable workflows từ
@@ -136,17 +141,18 @@ Copy `examples/caller-pr-review.yml` vào repo app tại
 ```yaml
 jobs:
   review:
-    uses: VNDevWorld/devops-ai-review/.github/workflows/reusable-pr-review.yml@v1
+    uses: VNDevWorld/devops-ai-review/.github/workflows/reusable-pr-review.yml@v2
     with:
       tech_stack: ios
-      tool_ref: v1
+      tool_ref: v2
       tool_repo: VNDevWorld/devops-ai-review
 ```
 
 - Repo tool hiện tại là `VNDevWorld/devops-ai-review`.
-- `tech_stack`: `ios` (hoặc `swift`/`ios_swift`), `backend`, hoặc `general`.
+- `tech_stack`: `ios` (hoặc `swift`/`ios_swift`), `backend`, `flutter`, hoặc
+  `general`.
 - `tool_ref` phải khớp với ref ở dòng `uses`. Nếu `uses` là `@main` thì để
-  `tool_ref: main`; nếu `uses` là `@v1` thì để `tool_ref: v1`.
+  `tool_ref: main`; nếu `uses` là `@v2` thì để `tool_ref: v2`.
 - App ở owner khác `VNDevWorld` (ví dụ các repo dưới `thanhBkap`) vẫn dùng repo public
   này được, nhưng phải truyền `tool_repo: VNDevWorld/devops-ai-review`.
 - Nếu repo tool đổi tên hoặc chuyển owner, cập nhật `tool_repo` tương ứng.
@@ -179,7 +185,7 @@ Muốn tạo tag mới khi thay đổi tool, dùng `v2`, `v3`... và cập nhậ
 
 | Input | Mặc định | Ý nghĩa |
 |---|---|---|
-| `tech_stack` | `general` | Chọn prompt: `general`, `ios`, `backend` |
+| `tech_stack` | `general` | Chọn prompt: `general`, `ios`, `backend`, `flutter` |
 | `tool_repo` | `OWNER/devops-ai-review` của repo gọi | Repo public chứa script/prompt |
 | `tool_ref` | `main` | Branch/tag/commit của repo tool |
 | `model` | `deepseek-chat` | Model DeepSeek |
@@ -204,6 +210,8 @@ inline cho mỗi lần chạy; mọi finding vẫn nằm đầy đủ trong comm
   ATS/App Store, tương thích iOS.
 - `backend`: injection, authz/IDOR, transaction/idempotency, migration, API contract,
   N+1, retry/timeout, logging/PII.
+- `flutter`: dispose/controller lifecycle, BuildContext sau await, null safety, isolate,
+  rebuild/perf, platform channel, permission, secure storage, deep link.
 - `base_prompt.txt`: quy tắc chung, định dạng JSON, phân loại severity, chống prompt
   injection và giới hạn số finding.
 
@@ -290,15 +298,15 @@ Hướng dẫn dành cho tester: [docs/HUONG-DAN-TESTER.md](docs/HUONG-DAN-TESTE
   chỉ nằm trong secret của repo app. Bot chỉ nhận `contents: read`,
   `issues: write`, `pull-requests: write`.
 - **Supply chain của repo tool public:** Code trong repo tool sẽ được chạy trong repo
-  app với token và API key của app. Nếu repo tool hoặc tag `v1` bị chiếm quyền/sửa
+  app với token và API key của app. Nếu repo tool hoặc tag phát hành (ví dụ `v2`) bị chiếm quyền/sửa
   độc hại, ảnh hưởng có thể lan sang mọi app gọi nó. Bảo vệ `main` và tag, bật 2FA,
   bắt buộc review thay đổi, ưu tiên đặt repo dưới tổ chức, và cân nhắc pin caller
   theo full commit SHA.
 - **Phạm vi public:** Người ngoài có thể đọc/copy prompt và gọi workflow bằng repo,
   token, runner, API key của họ. Họ không đọc được secret của app bạn. Không đưa dữ
   liệu bí mật vào prompt hay repo tool.
-- **Phiên bản tool:** Có hai ref cần khớp: ref gọi workflow (`uses: ...@v1`) và
-  `tool_ref: v1`. Pin cả hai để tránh chạy workflow và script lệch phiên bản.
+- **Phiên bản tool:** Có hai ref cần khớp: ref gọi workflow (`uses: ...@v2`) và
+  `tool_ref: v2`. Pin cả hai để tránh chạy workflow và script lệch phiên bản.
 - **Actions pin:** Workflow dùng `actions/checkout@v4` và `actions/setup-python@v5`.
   Muốn siết hơn nữa, pin theo commit SHA và dùng Dependabot để cập nhật.
 
